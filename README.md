@@ -22,6 +22,7 @@ The server-independent foundation provides:
 - `src/core-event.js`: normalization of Core's documented `game.event.received` outbox envelope for `tribe.created`, `tribe.member.joined`, `tribe.member.left` and `tribe.updated`.
 - `src/core-outbox-consumer.js`: explicitly invoked, server-scoped Core outbox client that claims only those four event types and leaves acknowledgement under caller control.
 - `src/reconcile.js`: monotonic, read-only reconciliation of successive provider snapshots, with replay idempotency and rejection of stale or conflicting observations.
+- `src/core-outbox-processor.js`: durable processing boundary for claimed tribe events. It claims at most one event per call, passes `{ idempotencyKey, event }` to a caller-supplied `persistEvent` using the Core outbox event ID as the key, and records `delivered` only after that write succeeds. A persist failure is acknowledged as failed so Core can re-lease the event; an acknowledgement failure leaves the lease to expire. It stores no membership itself, schedules nothing and renews no leases mid-event.
 
 The Core outbox consumer uses the exact event-type filter so it does not lease unrelated same-server events. It validates scope, normalizes claimed tribe events and exposes explicit acknowledgement; it does not auto-poll or mark events delivered. The caller owns durable processing and idempotency.
 
